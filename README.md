@@ -40,6 +40,10 @@ newer map format (3.3.0), which chains need: Beat Saber 1.20 or later.
 * Too busy or too empty: move the *Amount of notes* slider.
 * Want another version of the same map: use `--seed` with any number (below).
 
+*Songs at the same time* goes up to twice the number of threads your processor has. More is not
+always faster: on a PC with 12 threads, 12 at once was fastest and 24 was slower. Each song needs
+up to about 0.5 GB of memory.
+
 ## Command line
 
     .venv\Scripts\python.exe run.py "D:\Music\Party" --install --playlist "Party mix"

@@ -15,6 +15,7 @@ from .convert import Result, convert, song_label
 from .game import install, write_playlist
 
 DEFAULT_WORKERS = max(1, min(6, (os.cpu_count() or 2) // 2))
+MOST_WORKERS = min(60, 2 * (os.cpu_count() or 2))      # Windows allows 61; each song needs about 0.5 GB
 
 
 @dataclass
@@ -68,7 +69,7 @@ def make_all(jobs: list[Job], s: Settings, tell: Callable[[int, str, object], No
         os.environ.setdefault(name, "1")
 
     out = Summary()
-    with Manager() as manager, ProcessPoolExecutor(max(1, min(s.workers, len(jobs)))) as pool:
+    with Manager() as manager, ProcessPoolExecutor(max(1, min(s.workers, len(jobs), MOST_WORKERS))) as pool:
         messages = manager.Queue()
 
         def pump() -> None:

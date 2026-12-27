@@ -10,7 +10,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from .audio import MUSIC
-from .batch import DEFAULT_WORKERS, Job, Settings, make_all
+from .batch import DEFAULT_WORKERS, MOST_WORKERS, Job, Settings, make_all
 from .game import HOME, find_game, is_game
 from .mapper import DIFFICULTIES
 
@@ -87,7 +87,7 @@ class App:
         ttk.Scale(row, from_=0.6, to=1.4, variable=self.density, length=180).pack(side="left", padx=6)
         ttk.Label(row, text="more").pack(side="left")
         self.workers = tk.IntVar(value=saved.get("workers", DEFAULT_WORKERS))
-        ttk.Spinbox(row, from_=1, to=max(1, (os.cpu_count() or 2) - 1), width=4, state="readonly",
+        ttk.Spinbox(row, from_=1, to=MOST_WORKERS, width=4, state="readonly",
                     textvariable=self.workers).pack(side="right")
         ttk.Label(row, text="Songs at the same time:").pack(side="right", padx=6)
 

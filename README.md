@@ -4,6 +4,9 @@ Turns songs (mp3, opus, m4a, wav, ogg, flac and more) into Beat Saber maps with 
 at a time. Which sounds get a block, and how the swings follow each other, was learned
 from the maps that come with the game and its DLC.
 
+**Made for Beat Saber 1.40.8 on PC.** That is the version it was built, tested and played with, and the
+version whose official maps it learned from. Other versions may work, but have not been tested.
+
 A fan project for Windows, not made or endorsed by Beat Games. It contains no songs and no official maps.
 
 ## Using it
@@ -31,7 +34,7 @@ them under *Also place*. A wall never hides the next block, and no swing
 starts or ends in a wall. Low sounds lean towards swings down, high sounds towards swings up.
 Two blocks at once, stacks and moves from one swing to the next are
 only used if at least two official songs use them at that same level. The maps use the
-newer map format (3.3.0), which chains need: Beat Saber 1.20 or later.
+newer map format (3.3.0), which chains need.
 
 ## If a map feels off
 
@@ -56,7 +59,7 @@ up to about 0.5 GB of memory.
 how the hands pair up, when and where walls, bombs and chains come, which rhythms at least three songs share, and small neural
 networks that judge which sounds deserve a block and how busy each bar should be.
 
-It learned from all 302 official songs, DLC included; 30 electronic ones count three
+It learned from all 302 official songs in Beat Saber 1.40.8, DLC included; 30 electronic ones count three
 times. To score it fairly, `--check` makes three extra versions that each never hear one
 third of the songs, and judges every song with the version that never heard it. So a
 good score cannot come from knowing the song. To rebuild it (about 10 minutes; it only reads the files of your own copy of the game):

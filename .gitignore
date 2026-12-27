@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+
+# Made while using the program
+/maps/
+/settings.json
+
+# Read from the game while learning
+/learn/work/
+*.pkl

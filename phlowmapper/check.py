@@ -141,14 +141,17 @@ def _check_extras(data: dict, sec: float, notes: list[tuple], level: int) -> lis
     def around(a: float, b: float):
         return targets[bisect_left(times, a):bisect_right(times, b)]
 
-    moves = []
+    moves, when = [], [n[0] for n in notes]
     for w in data["obstacles"]:
         a, b, x, width, y, h = w["b"] * sec, (w["b"] + w["d"]) * sec, w["x"], w["w"], w["y"], w["h"]
         at = f"at {a:.2f}s"
         if not (0 <= x and x + width <= 4 and width > 0 and w["d"] > 0 and (y, h) in ((0, 5), (2, 3))):
             bad.append(f"invalid wall {at}")
-        if any(x <= n[1] < x + width and n[2] >= y for n in around(a - .08, b + .14)):
-            bad.append(f"note inside a wall {at}")
+        if any(x <= n[1] < x + width and n[2] >= y for n in around(a - .08, b + .3)):
+            bad.append(f"note inside or hidden behind a wall {at}")
+        for t, hand, nx, ny, cut in notes[bisect_left(when, a - .08):bisect_right(when, b + .08)]:
+            if any(x <= px < x + width and py >= y for px, py in swing_path(nx, ny, cut)):
+                bad.append(f"wall in the way of a swing {at}")
         for col in {1, 2} & set(range(x, x + width)):
             moves.append((a, b, col, y))
     # Heads fit under a high wall or beside a low one, with time to get there.

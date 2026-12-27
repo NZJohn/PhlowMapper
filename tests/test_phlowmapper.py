@@ -277,7 +277,7 @@ class Maps(unittest.TestCase):
         for part, things, expected in (
                 ("bombNotes", [{"b": n["b"] + .1, "x": n["x"], "y": n["y"]}], "bomb on top of a block"),
                 ("bombNotes", [{"b": 1, "x": 1, "y": 1}], "bomb blocks the view"),
-                ("obstacles", [wall], "note inside a wall"),
+                ("obstacles", [wall], "note inside or hidden behind a wall"),
                 ("obstacles", [wall | {"b": .5, "x": 1, "w": 2}], "no way out"),
                 ("obstacles", [wall | {"b": .5, "x": 1, "d": .1}, wall | {"b": .7, "x": 2, "d": .1}], "no time to move"),
                 ("burstSliders", [chain], "invalid chain"),

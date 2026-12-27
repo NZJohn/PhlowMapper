@@ -124,6 +124,7 @@ ALONE, FOLLOWS, APART, TOGETHER, CLASH = _tables()
 # -------------------------------- flow ------------------------------------- #
 
 READY = 1.0          # how much two-handed hits wait until both hands are set for a usual pair
+PITCH = 0.17         # how much low sounds pull swings down and high sounds up
 COMING = 0.3         # how much the swings before decide what two hands do together
 SONGS = 2            # a combination is allowed once this many songs of that level use it
 
@@ -299,6 +300,10 @@ def make_notes(a: Analysis, d: Difficulty, seed: int, slots: list[int],
     sub = a.subdiv
     part = np.array([0, 2, 1])[slots % 3] if sub == 3 else np.array([0, 2, 1, 2])[slots % 4]
     loud = np.digitize(a.slot_strength[slots], style.STRENGTH)
+    # How high it sounds: from bass to treble, compared with the rest of the song.
+    tones = a.slot_sound[slots, 1:5].astype(float)
+    height = tones @ np.arange(4) / (tones.sum(axis=1) + 1e-3)
+    height = PITCH * np.clip((height - height.mean()) / (height.std() + 1e-6), -2, 2)
     bars = shape.bar_of(slots, 4 * sub)
     in_bar = (slots - shape.first) % (4 * sub)
     where = {(int(b), int(p)): i for i, (b, p) in enumerate(zip(bars, in_bar))}
@@ -380,7 +385,7 @@ def make_notes(a: Analysis, d: Difficulty, seed: int, slots: list[int],
             clear &= np.where((since < 0.15)[:, None], ~CLASH[o], True)
             plain.append(np.where(clear, lp, -np.inf))
             single.append(_normal(np.where(clear, lp + lean, -np.inf)) + wild[h])
-            liking.append(np.zeros(style.STATES))
+            liking.append(height[i] * STEP[_D, 1])
             if copy is not None and copy[h] >= 0:
                 s = copy[h]
                 liking[h] += firm * COPY_PLACE * ((_X == _X[s]) & (_Y == _Y[s]))

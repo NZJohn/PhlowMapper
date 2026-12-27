@@ -27,7 +27,9 @@ time, and an mp3, opus or m4a of the same recording uses that again. Safe to del
 The first run on a new computer downloads five libraries.
 
 Walls, bombs and chains are placed the way official maps of that level do it; untick any of
-them under *Also place*. Two blocks at once, stacks and moves from one swing to the next are
+them under *Also place*. A wall never hides the next block, and no swing
+starts or ends in a wall. Low sounds lean towards swings down, high sounds towards swings up.
+Two blocks at once, stacks and moves from one swing to the next are
 only used if at least two official songs use them at that same level. The maps use the
 newer map format (3.3.0), which chains need: Beat Saber 1.20 or later.
 

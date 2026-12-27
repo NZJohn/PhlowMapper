@@ -29,18 +29,22 @@ SLICES = (3, 9)
 SONGS = 2                   # a shape is allowed once this many songs of that level use it
 
 # Makes up for the places where one is not allowed. By level.
-LOW_WALLS = (1.0, 1.6, 2.2, 2.2, 2.6)    # tall walls against ones above your head
+LOW_WALLS = (1.3, 1.8, 3.2, 4.2, 5.0)    # tall walls against ones above your head
 CHAINS = (1.0, 1.0, 1.0, 1.0, 1.0)
-WALLS = (1.0, 1.0, 1.0, 1.0, 1.0)
-BOMBS = (1.0, 1.0, 1.0, 1.0, 1.0)
+WALLS = (1.0, 1.0, 1.12, 1.0, 1.0)
+BOMBS = (.95, .95, 1.0, 1.1, 1.13)
 # Seconds, by level.
 LEAN = (.97, .86, .81, .64, .55)        # to get from one side (or a duck) to another
 CHAIN_ROOM = (.7, .5, .3, .27, .25)     # until that hand's next block
 CELL = (.3, .3, .3, .22, .2)            # a bomb and a block in the same place
 PATH = (.3, .3, .3, .3, .2)             # a bomb where a saber comes from or goes to
 NEAR = .12                              # a bomb next to a block, but not at the same moment
-BEFORE_WALL = .1                        # a block in a lane that then gets a wall
-AFTER_WALL = (.2, .2, .16, .16, .16)    # a block in a lane that had a wall
+BEFORE_WALL = (.2, .18, .14, .12, .1)   # a block in a lane that then gets a wall
+AFTER_WALL = (.45, .42, .38, .36, .34)  # a block in a lane that had a wall: it hides the block
+BEFORE_HIGH = .25                       # the same for walls above your head
+SWING_ROOM = .1                         # a swing that starts or ends where a wall is
+# How often a chain may come together with a block for the other hand.
+CHAIN_PAIRS = (.15, .4, .6, .8, 1.0)
 
 
 @dataclass
@@ -175,6 +179,9 @@ def _chains(a, d, notes, seed, shape, lib) -> list[Chain]:
             length = max(.02, min(float(lib["x_chain_len"][step, cuts]) * spb, .25 * ahead))
             crossed = any(m.hand != n.hand and m.t - n.t < length + .15
                           and (real <= m.x if n.hand == RIGHT else real >= m.x) for m in near)
+            paired = any(m.hand != n.hand and abs(m.t - n.t) < .02 for m in near)
+            if paired and _rng(seed, d.level, place[nearest(a.slot_times, n.t)], 74).random() >= CHAIN_PAIRS[d.level]:
+                break
             if not crossed and not any((m.x, m.y) == (real, ty) for m in near):
                 out.append(Chain(n, n.t + length, int(real), int(ty), cuts + SLICES[0],
                                  round(float(lib["x_chain_squish"][step, cuts]), 2)))
@@ -187,6 +194,18 @@ def _cells(notes: list[Note], chains: list[Chain]) -> np.ndarray:
     out = [(n.t, n.x, n.y) for n in notes]
     out += [(c.end, x, y) for c in chains
             for x, y in {(c.x, c.y), (round((c.x + c.head.x) / 2), round((c.y + c.head.y) / 2))}]
+    return np.array(sorted(out), float)
+
+
+def _swings(notes: list[Note], chains: list[Chain]) -> np.ndarray:
+    """[n, 3]: time, column, row a saber passes just before and just after its block."""
+    tails = {id(c.head): c for c in chains}
+    out = [(-9.0, -1, -1)]
+    for n in notes:
+        dx, dy = STEP[n.d]
+        c = tails.get(id(n))
+        out.append((n.t, n.x - dx, n.y - dy))
+        out.append((c.end, c.x + dx, c.y + dy) if c else (n.t, n.x + dx, n.y + dy))
     return np.array(sorted(out), float)
 
 
@@ -212,7 +231,7 @@ def _walls(a, d, notes, seed, shape, lib, chains) -> list[Wall]:
     kinds = slot_kinds(a, [(n.t, n.hand) for n in notes])
     around = surroundings(a, np.array([n.t for n in notes]))[0]
     where, place = quarter(np.arange(len(kinds)), shape.first, a.subdiv), _place(a, shape)
-    cells = _cells(notes, chains)
+    cells, swings = _cells(notes, chains), _swings(notes, chains)
     first, last = np.searchsorted(a.slot_times, (notes[0].t - .01, notes[-1].t + .01))
     out: list[Wall] = []
     busy = np.zeros((4, 2))               # until when each column has a wall, low and high
@@ -243,9 +262,16 @@ def _walls(a, d, notes, seed, shape, lib, chains) -> list[Wall]:
                 if (busy[x:x + w, 0 if y == 0 else 1] > t - .02).any():
                     free = -1.0
                 hit = cells[(cells[:, 1] >= x) & (cells[:, 1] < x + w) & (cells[:, 2] >= y), 0]
-                near = hit[hit > t - BEFORE_WALL]
+                near = hit[hit > t - (BEFORE_HIGH if y else BEFORE_WALL[k])]
                 if len(near):
                     free = min(free, near[0] - AFTER_WALL[k] - t)
+                cols = set(range(x, x + w))
+                hit = swings[(swings[:, 1] >= x) & (swings[:, 1] < x + w) & (swings[:, 2] >= y), 0]
+                if y == 0 and cols in ({1}, {2}):          # nothing to reach for behind it
+                    hit = np.sort(np.append(hit, cells[cells[:, 1] == (0 if cols == {1} else 3), 0]))
+                near = hit[hit > t - SWING_ROOM]
+                if len(near):
+                    free = min(free, near[0] - SWING_ROOM - t)
             q = length[divmod(int(m), NO_WALL + 1)[0]].copy()
             q[LENGTHS * spb > min(free, 3.0 if side else 99.0)] = 0
             if q.sum() > 0:
@@ -327,6 +353,8 @@ def _danger(notes: list[Note], made: Extras, k: int):
         for ax in (-1, 0, 1):
             for ay in (-1, 0, 1):
                 around |= bit(n.x + ax, n.y + ay)
+        touching = bit(n.x, n.y + 1) | bit(n.x, n.y - 1) | bit(n.x - 1, n.y) | bit(n.x + 1, n.y)
+        spans.append((n.t - .02, n.t + .02, touching))
         spans += [(n.t - NEAR, n.t - .012, around), (n.t + .012, end + NEAR, around)]
         if n.hand in last and .02 < n.t - last[n.hand][0] < .7:
             # The way this hand travels from the last swing to this one.
@@ -337,8 +365,7 @@ def _danger(notes: list[Note], made: Extras, k: int):
             spans.append((t0, n.t, way))
         last[n.hand] = (end, ex + dx, ey + dy)
     for w in made.walls:
-        spans.append((w.t - .1, w.t + w.duration + .1, sum(
-            bit(x, y) for x in range(w.x, w.x + w.width) for y in range(w.y, 3))))
+        spans.append((w.t - .1, w.t + w.duration + .1, 4095))      # one thing to dodge at a time
     starts = np.array([s[0] for s in spans])
     ends = np.array([s[1] for s in spans])
     bits = np.array([s[2] for s in spans])
